@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>EL MINGO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #0d0d0d;
+    color: #e8e0d0;
+    font-family: 'Courier New', Courier, monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding-bottom: 80px; }
+
+  /* Snowflakes */
+  .snowflake {
+    position: fixed; top: -20px; pointer-events: none; z-index: 0;
+    color: #cce8ff; user-select: none;
+    animation: snowfall linear infinite;
+  }
+  @keyframes snowfall {
+    0%   { transform: translateY(0) translateX(0); opacity: 0; }
+    8%   { opacity: 1; }
+    92%  { opacity: 0.7; }
+    100% { transform: translateY(110vh) translateX(var(--drift)); opacity: 0; }
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(180deg, #0e1a2b 0%, #111 100%);
+    border-bottom: 2px solid #f5c518;
+    padding: 18px 20px 14px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-title { font-size: 20px; font-weight: bold; letter-spacing: 6px; color: #fff; margin-bottom: 2px; }
+  .header-sub { font-size: 10px; letter-spacing: 3px; color: #f5c518; margin-bottom: 4px; }
+  .header-info { font-size: 12px; color: #666; margin-bottom: 12px; }
+  .stats-row { display: flex; gap: 10px; align-items: flex-end; }
+  .stat-btn {
+    background: none; border: 1.5px solid #2a2a1a; border-radius: 8px;
+    padding: 6px 10px; cursor: pointer; text-align: left; color: inherit;
+    font-family: inherit; transition: opacity 0.1s, transform 0.1s;
+  }
+  .stat-btn:active { opacity: 0.7; transform: scale(0.97); }
+  .stat-btn.green { border-color: #1a2a1e; }
+  .stat-label { font-size: 9px; letter-spacing: 2px; color: #555; }
+  .stat-value { font-size: 22px; font-weight: bold; line-height: 1.1; }
+  .stat-plain { padding: 6px 0; }
+
+  /* Mode selector */
+  .mode-row {
+    display: flex; margin: 16px 16px 4px;
+    border-radius: 8px; overflow: hidden; border: 1.5px solid #2a2a2a;
+  }
+  .mode-btn {
+    flex: 1; padding: 11px 6px;
+    border: none; font-family: inherit; font-size: 11px; font-weight: bold;
+    letter-spacing: 1px; cursor: pointer; transition: all 0.15s;
+  }
+  .mode-hint { font-size: 11px; color: #555; text-align: center; margin-bottom: 8px; }
+
+  /* Nav */
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 6px;
+  }
+  .nav-btn {
+    background: none; border: 1.5px solid #2a2a2a; color: #f5c518;
+    width: 38px; height: 38px; border-radius: 8px; font-size: 20px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: monospace;
+  }
+  .nav-btn:disabled { color: #2a2a2a; cursor: default; }
+  .month-name { font-size: 15px; font-weight: bold; letter-spacing: 1px; color: #f5c518; text-align: center; }
+  .month-info { font-size: 11px; color: #666; margin-top: 2px; text-align: center; }
+
+  /* Calendar */
+  .cal-wrap { padding: 0 12px; }
+  .wd-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
+  .wd-cell { text-align: center; font-size: 10px; letter-spacing: 1px; padding: 4px 0; }
+  .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .day-btn {
+    aspect-ratio: 1/1; min-height: 42px;
+    border-radius: 6px; font-size: 13px; font-weight: normal;
+    font-family: 'Courier New', monospace; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s; position: relative;
+    border: 1.5px solid #222; background: #141414; color: #ccc;
+  }
+  .day-btn.weekend { background: #161616; color: #444; }
+  .day-btn.today { border: 2px solid #f5c518 !important; }
+  .day-btn.work { background: #f5c518; color: #111; font-weight: bold; border: none; }
+  .day-btn.rest { background: #3d7a54; color: #c8f0d8; font-weight: bold; border: none; }
+  .day-btn:active { transform: scale(0.88); }
+  .today-dot {
+    position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 4px; border-radius: 50%; background: #f5c518;
+  }
+
+  /* Summary cards */
+  .cards { margin: 20px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card {
+    background: #111; border: 1.5px solid #1e1e1e; border-radius: 10px; padding: 14px 12px;
+  }
+  .card-label { font-size: 9px; letter-spacing: 2px; color: #555; margin-bottom: 6px; }
+  .card-value { font-size: 28px; font-weight: bold; line-height: 1; }
+  .card-unit { font-size: 10px; color: #555; margin-top: 4px; }
+  .card-sub { font-size: 9px; color: #444; margin-top: 2px; }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; padding: 16px 16px 0; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .legend-label { font-size: 10px; color: #555; }
+
+  /* Panel */
+  .panel-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .panel-sheet {
+    background: #0e1a2b;
+    border-radius: 18px 18px 0 0;
+    max-height: 80vh; overflow-y: auto;
+    animation: slideUp 0.28s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  .panel-header {
+    padding: 18px 20px 10px;
+    border-bottom: 1px solid #1a2a3a;
+    display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; background: #0e1a2b; z-index: 2;
+  }
+  .panel-type { font-size: 11px; letter-spacing: 3px; }
+  .panel-total { font-size: 20px; font-weight: bold; color: #fff; margin-top: 2px; }
+  .panel-close {
+    background: #1a2a3a; border: none; color: #aaa;
+    width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer;
+  }
+  .panel-body { padding: 10px 16px 30px; }
+  .panel-month-name { font-size: 10px; letter-spacing: 3px; color: #556; margin-bottom: 8px; }
+  .panel-month { margin-bottom: 18px; }
+  .days-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .day-chip {
+    border-radius: 7px; padding: 5px 10px;
+    display: flex; flex-direction: column; align-items: center; min-width: 38px;
+  }
+  .chip-num { font-size: 15px; font-weight: bold; }
+  .chip-wd { font-size: 9px; color: #445; text-transform: uppercase; letter-spacing: 1px; }
+  .panel-empty { color: #555; text-align: center; padding: 40px 0; font-size: 13px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1e1e1e; border: 1px solid #333; color: #e8e0d0;
+    padding: 10px 20px; border-radius: 8px; font-size: 12px;
+    letter-spacing: 1px; z-index: 999; white-space: nowrap;
+    animation: fadeInOut 1.8s forwards;
+    font-family: 'Courier New', monospace;
+  }
+  @keyframes fadeInOut {
+    0%   { opacity: 0; } 15%  { opacity: 1; }
+    75%  { opacity: 1; } 100% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const MONTHS = [
+  { year: 2025, month: 10, name: "Noviembre 2025" },
+  { year: 2025, month: 11, name: "Diciembre 2025" },
+  { year: 2026, month: 0,  name: "Enero 2026" },
+  { year: 2026, month: 1,  name: "Febrero 2026" },
+  { year: 2026, month: 2,  name: "Marzo 2026" },
+  { year: 2026, month: 3,  name: "Abril 2026" },
+  { year: 2026, month: 4,  name: "Mayo 2026" },
+  { year: 2026, month: 5,  name: "Junio 2026" },
+  { year: 2026, month: 6,  name: "Julio 2026" },
+  { year: 2026, month: 7,  name: "Agosto 2026" },
+  { year: 2026, month: 8,  name: "Septiembre 2026" },
+  { year: 2026, month: 9,  name: "Octubre 2026" },
+  { year: 2026, month: 10, name: "Noviembre 2026" },
+  { year: 2026, month: 11, name: "Diciembre 2026" },
+];
+const WEEKDAYS = ["L","M","X","J","V","S","D"];
+const HOURS = 8;
+const KEY = "elmingo-v1";
+const WEEKDAY_NAMES = ["dom","lun","mar","mié","jue","vie","sáb"];
+
+// State
+let days = JSON.parse(localStorage.getItem(KEY) || "{}");
+let mode = "work";
+let panel = null; // "work" | "rest" | null
+const now = new Date();
+let monthIdx = (() => {
+  const i = MONTHS.findIndex(m => m.year === now.getFullYear() && m.month === now.getMonth());
+  return i >= 0 ? i : 0;
+})();
+
+function save() { localStorage.setItem(KEY, JSON.stringify(days)); }
+
+function dateKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function daysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
+function firstWeekday(y, m) {
+  let d = new Date(y, m, 1).getDay();
+  return d === 0 ? 6 : d - 1;
+}
+function todayKey() {
+  return dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+// Snowflakes (generated once)
+const flakes = Array.from({length: 28}, (_, i) => ({
+  left: Math.random() * 100,
+  size: 8 + Math.random() * 14,
+  delay: Math.random() * 8,
+  dur: 6 + Math.random() * 8,
+  op: 0.15 + Math.random() * 0.45,
+  drift: (Math.random() - 0.5) * 40,
+}));
+
+function showToast(msg) {
+  const old = document.querySelector(".toast");
+  if (old) old.remove();
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1900);
+}
+
+function buildPanelData(type) {
+  return MONTHS.map(({year, month, name}) => {
+    const total = daysInMonth(year, month);
+    const matched = [];
+    for (let d = 1; d <= total; d++) {
+      const k = dateKey(year, month, d);
+      if (days[k] === type) {
+        const wd = WEEKDAY_NAMES[new Date(year, month, d).getDay()];
+        matched.push({day: d, wd});
+      }
+    }
+    return matched.length > 0 ? {name, matched, count: matched.length} : null;
+  }).filter(Boolean);
+}
+
+function globalCount(type) {
+  return Object.values(days).filter(v => v === type).length;
+}
+
+function monthCount(type, y, m) {
+  let c = 0;
+  for (let d = 1; d <= daysInMonth(y, m); d++)
+    if (days[dateKey(y, m, d)] === type) c++;
+  return c;
+}
+
+function renderSnowflakes() {
+  return flakes.map(f =>
+    `<div class="snowflake" style="left:${f.left}%;font-size:${f.size}px;opacity:${f.op};animation-duration:${f.dur}s;animation-delay:${f.delay}s;--drift:${f.drift}px">❄</div>`
+  ).join("");
+}
+
+function renderPanel() {
+  if (!panel) return "";
+  const data = buildPanelData(panel);
+  const total = data.reduce((s, m) => s + m.count, 0);
+  const isWork = panel === "work";
+  const color = isWork ? "#f5c518" : "#5a9e6f";
+  const label = isWork ? "✦ DÍAS TRABAJADOS" : "◎ DÍAS DESCANSADOS";
+  const totalLabel = isWork ? `${total} días · ${total * HOURS}h` : `${total} días`;
+
+  const months = data.length === 0
+    ? `<div class="panel-empty">Sin días marcados aún ❄</div>`
+    : data.map(({name, matched, count}) => `
+        <div class="panel-month">
+          <div class="panel-month-name">${name.toUpperCase()} — ${count} días${isWork ? ` · ${count*HOURS}h` : ""}</div>
+          <div class="days-chips">
+            ${matched.map(({day, wd}) => `
+              <div class="day-chip" style="background:${isWork?"#221a00":"#0d2016"};border:1px solid ${isWork?"#3a2e00":"#1a3d26"}">
+                <span class="chip-num" style="color:${color}">${day}</span>
+                <span class="chip-wd">${wd}</span>
+              </div>`).join("")}
+          </div>
+        </div>`).join("");
+
+  return `
+    <div class="panel-overlay" id="panel-overlay">
+      <div class="panel-sheet" id="panel-sheet">
+        <div class="panel-header">
+          <div>
+            <div class="panel-type" style="color:${color}">${label}</div>
+            <div class="panel-total">${totalLabel}</div>
+          </div>
+          <button class="panel-close" id="panel-close">✕</button>
+        </div>
+        <div class="panel-body">${months}</div>
+      </div>
+    </div>`;
+}
+
+function render() {
+  const {year, month, name} = MONTHS[monthIdx];
+  const total = daysInMonth(year, month);
+  const first = firstWeekday(year, month);
+  const today = todayKey();
+  const allWork = globalCount("work");
+  const allRest = globalCount("rest");
+  const mWork = monthCount("work", year, month);
+  const mRest = monthCount("rest", year, month);
+
+  // Weekday headers
+  const wdHeaders = WEEKDAYS.map((d, i) =>
+    `<div class="wd-cell" style="color:${i>=5?"#6a8f7a":"#666"}">${d}</div>`
+  ).join("");
+
+  // Empty cells
+  const empties = Array.from({length: first}, (_, i) =>
+    `<div></div>`).join("");
+
+  // Day cells
+  const dayCells = Array.from({length: total}, (_, i) => {
+    const d = i + 1;
+    const k = dateKey(year, month, d);
+    const state = days[k];
+    const isToday = k === today;
+    const dow = new Date(year, month, d).getDay();
+    const isWknd = dow === 0 || dow === 6;
+    let cls = "day-btn";
+    if (state === "work") cls += " work";
+    else if (state === "rest") cls += " rest";
+    else if (isWknd) cls += " weekend";
+    if (isToday) cls += " today";
+    const dot = isToday && !state ? `<span class="today-dot"></span>` : "";
+    return `<button class="${cls}" data-key="${k}">${d}${dot}</button>`;
+  }).join("");
+
+  const html = `
+    ${renderSnowflakes()}
+    <div class="header">
+      <div class="header-title">EL MINGO <span style="font-size:14px;color:#cce8ff">❄</span></div>
+      <div class="header-sub">REGISTRO DE JORNADA</div>
+      <div class="header-info">8 horas/día · ${HOURS * allWork}h totales · pulsa para ver detalle</div>
+      <div class="stats-row">
+        <button class="stat-btn" id="btn-work-panel">
+          <div class="stat-label">TRABAJADOS ›</div>
+          <div class="stat-value" style="color:#f5c518">${allWork}</div>
+        </button>
+        <button class="stat-btn green" id="btn-rest-panel">
+          <div class="stat-label">DESCANSADOS ›</div>
+          <div class="stat-value" style="color:#5a9e6f">${allRest}</div>
+        </button>
+        <div class="stat-plain">
+          <div class="stat-label">HORAS</div>
+          <div class="stat-value" style="color:#e07b54">${HOURS * allWork}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mode-row">
+      <button class="mode-btn" id="btn-work"
+        style="background:${mode==="work"?"#f5c518":"#161616"};color:${mode==="work"?"#111":"#555"}">
+        ✦ TRABAJADO
+      </button>
+      <button class="mode-btn" id="btn-rest"
+        style="background:${mode==="rest"?"#5a9e6f":"#161616"};color:${mode==="rest"?"#111":"#555"}">
+        ◎ DESCANSADO
+      </button>
+    </div>
+    <div class="mode-hint">Pulsa un día para marcarlo · vuelve a pulsar para desmarcar</div>
+
+    <div class="month-nav">
+      <button class="nav-btn" id="prev-btn" ${monthIdx===0?"disabled":""}>‹</button>
+      <div>
+        <div class="month-name">${name}</div>
+        <div class="month-info">${mWork}W · ${mRest}R · ${HOURS*mWork}h este mes</div>
+      </div>
+      <button class="nav-btn" id="next-btn" ${monthIdx===MONTHS.length-1?"disabled":""}>›</button>
+    </div>
+
+    <div class="cal-wrap">
+      <div class="wd-row">${wdHeaders}</div>
+      <div class="days-grid">${empties}${dayCells}</div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">ESTE MES · TRABAJADOS</div>
+        <div class="card-value" style="color:#f5c518">${mWork}</div>
+        <div class="card-unit">días</div>
+        <div class="card-sub">${mWork*8}h acumuladas</div>
+      </div>
+      <div class="card">
+        <div class="card-label">ESTE MES · DESCANSADOS</div>
+        <div class="card-value" style="color:#5a9e6f">${mRest}</div>
+        <div class="card-unit">días</div>
+        <div class="card-sub">${total - mWork - mRest} sin marcar</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f5c518"></div><span class="legend-label">Trabajado</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3d7a54"></div><span class="legend-label">Descansado</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#161616;border:1.5px solid #333"></div><span class="legend-label">Fin de semana</span></div>
+    </div>
+
+    ${renderPanel()}
+  `;
+
+  document.getElementById("app").innerHTML = html;
+  bindEvents();
+}
+
+function bindEvents() {
+  // Mode buttons
+  document.getElementById("btn-work").onclick = () => {
+    mode = "work"; showToast("Marcando días trabajados"); render();
+  };
+  document.getElementById("btn-rest").onclick = () => {
+    mode = "rest"; showToast("Marcando días descansados"); render();
+  };
+
+  // Nav
+  const prev = document.getElementById("prev-btn");
+  const next = document.getElementById("next-btn");
+  if (prev && !prev.disabled) prev.onclick = () => { monthIdx--; render(); };
+  if (next && !next.disabled) next.onclick = () => { monthIdx++; render(); };
+
+  // Day buttons
+  document.querySelectorAll(".day-btn").forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.key;
+      if (days[k] === mode) delete days[k];
+      else days[k] = mode;
+      save();
+      render();
+    };
+  });
+
+  // Panel open
+  const bwp = document.getElementById("btn-work-panel");
+  const brp = document.getElementById("btn-rest-panel");
+  if (bwp) bwp.onclick = () => { panel = "work"; render(); };
+  if (brp) brp.onclick = () => { panel = "rest"; render(); };
+
+  // Panel close
+  const pc = document.getElementById("panel-close");
+  const po = document.getElementById("panel-overlay");
+  if (pc) pc.onclick = () => { panel = null; render(); };
+  if (po) po.onclick = (e) => { if (e.target === po) { panel = null; render(); } };
+}
+
+render();
+</script>
+</body>
+</html>
